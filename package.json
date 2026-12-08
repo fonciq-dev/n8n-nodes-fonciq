@@ -1,0 +1,60 @@
+{
+	"name": "n8n-nodes-fonciq",
+	"version": "0.2.0",
+	"description": "n8n community node for Fonciq: look up Québec lots, read property indexes, manage watches, and order deeds, cadastral plans and indexes from the Registre foncier du Québec through the Fonciq API.",
+	"license": "MIT",
+	"homepage": "https://github.com/fonciq-dev/n8n-nodes-fonciq#readme",
+	"bugs": {
+		"url": "https://github.com/fonciq-dev/n8n-nodes-fonciq/issues"
+	},
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"fonciq",
+		"quebec",
+		"land-registry"
+	],
+	"author": {
+		"name": "Fonciq",
+		"email": "contact@fonciq.ca"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/fonciq-dev/n8n-nodes-fonciq.git"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/FonciqApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Fonciq/Fonciq.node.js",
+			"dist/nodes/FonciqNewInscription/FonciqNewInscriptionTrigger.node.js",
+			"dist/nodes/FonciqDocumentCompleted/FonciqDocumentCompletedTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "^0.56.1",
+		"eslint": "9.32.0",
+		"n8n-workflow": "^1.82.0",
+		"prettier": "3.6.2",
+		"release-it": "20.2.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
