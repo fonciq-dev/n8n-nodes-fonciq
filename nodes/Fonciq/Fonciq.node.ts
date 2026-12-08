@@ -17,6 +17,12 @@ import {
 } from './descriptions';
 import { fonciqApiRequest, newIdempotencyKey } from './GenericFunctions';
 
+function getAdditional(ctx: IExecuteFunctions, itemIndex: number, key: string): string {
+	const fields = ctx.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
+	const value = fields[key];
+	return typeof value === 'string' ? value.trim() : '';
+}
+
 export class Fonciq implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Fonciq',
@@ -181,63 +187,55 @@ export class Fonciq implements INodeType {
 				default: 'getJob',
 			},
 			{
+				displayName: 'Look Up By',
+				name: 'lookupBy',
+				type: 'options',
+				required: true,
+				options: [
+					{ name: 'Lot Number', value: 'lot' },
+					{ name: 'Address', value: 'address' },
+					{ name: 'Matricule', value: 'matricule' },
+				],
+				default: 'lot',
+				displayOptions: {
+					show: { resource: ['lot'], operation: ['lookup'] },
+				},
+			},
+			{
 				displayName: 'Lot Number',
 				name: 'lot',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
-					show: {
-						resource: ['lot', 'index', 'watch', 'plan'],
-						operation: ['lookup', 'get', 'add', 'list', 'request'],
-					},
+					show: { resource: ['lot'], operation: ['lookup'], lookupBy: ['lot'] },
 				},
 			},
 			{
 				displayName: 'Address',
 				name: 'address',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
-					show: { resource: ['lot'], operation: ['lookup'] },
+					show: { resource: ['lot'], operation: ['lookup'], lookupBy: ['address'] },
 				},
 			},
 			{
 				displayName: 'Matricule',
 				name: 'matricule',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
-					show: { resource: ['lot'], operation: ['lookup'] },
-				},
-			},
-			{
-				displayName: 'Job ID',
-				name: 'jobId',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: {
-						resource: ['index', 'job'],
-						operation: ['get', 'getJob'],
-					},
-				},
-			},
-			{
-				displayName: 'Document ID',
-				name: 'documentId',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: {
-						resource: ['index', 'job'],
-						operation: ['get', 'getDocumentEntries'],
-					},
+					show: { resource: ['lot'], operation: ['lookup'], lookupBy: ['matricule'] },
 				},
 			},
 			{
 				displayName: 'Index Source',
 				name: 'indexSource',
 				type: 'options',
+				required: true,
 				options: [
 					{ name: 'Job Results', value: 'job' },
 					{ name: 'Document Entries', value: 'document' },
@@ -249,9 +247,80 @@ export class Fonciq implements INodeType {
 				},
 			},
 			{
+				displayName: 'Lot Number',
+				name: 'lot',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['index'], operation: ['get'], indexSource: ['lot'] },
+				},
+			},
+			{
+				displayName: 'Lot Number',
+				name: 'lot',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['index', 'plan'], operation: ['request'] },
+				},
+			},
+			{
+				displayName: 'Lot Number',
+				name: 'lot',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['watch'], operation: ['add'] },
+				},
+			},
+			{
+				displayName: 'Job ID',
+				name: 'jobId',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['index'], operation: ['get'], indexSource: ['job'] },
+				},
+			},
+			{
+				displayName: 'Job ID',
+				name: 'jobId',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['job'], operation: ['getJob'] },
+				},
+			},
+			{
+				displayName: 'Document ID',
+				name: 'documentId',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['index'], operation: ['get'], indexSource: ['document'] },
+				},
+			},
+			{
+				displayName: 'Document ID',
+				name: 'documentId',
+				type: 'string',
+				required: true,
+				default: '',
+				displayOptions: {
+					show: { resource: ['job'], operation: ['getDocumentEntries'] },
+				},
+			},
+			{
 				displayName: 'Webhook URL',
 				name: 'webhookUrl',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
 					show: { resource: ['watch'], operation: ['add'] },
@@ -261,6 +330,7 @@ export class Fonciq implements INodeType {
 				displayName: 'Cadence',
 				name: 'cadence',
 				type: 'options',
+				required: true,
 				options: [
 					{ name: 'Weekly', value: 'weekly' },
 					{ name: 'Daily', value: 'daily' },
@@ -271,22 +341,11 @@ export class Fonciq implements INodeType {
 				},
 			},
 			{
-				displayName: 'Registre Account ID',
-				name: 'rfAccountId',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: {
-						resource: ['watch', 'index', 'acte', 'plan'],
-						operation: ['add', 'request'],
-					},
-				},
-			},
-			{
 				displayName: 'Registration Number',
 				name: 'registrationNumber',
 				description: 'Registration number of the deed',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
 					show: { resource: ['acte'], operation: ['request'] },
@@ -297,24 +356,17 @@ export class Fonciq implements INodeType {
 				name: 'circonscription',
 				description: 'Land registration division of the deed',
 				type: 'string',
+				required: true,
 				default: '',
 				displayOptions: {
 					show: { resource: ['acte'], operation: ['request'] },
 				},
 			},
 			{
-				displayName: 'Cadastre',
-				name: 'cadastre',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: { resource: ['plan'], operation: ['request'] },
-				},
-			},
-			{
 				displayName: PAID_CONFIRM_LABEL,
 				name: 'confirm',
 				type: 'boolean',
+				required: true,
 				default: false,
 				description: PAID_CONFIRM_HELP,
 				displayOptions: {
@@ -322,14 +374,67 @@ export class Fonciq implements INodeType {
 				},
 			},
 			{
-				displayName: 'Filter by Lot',
-				name: 'filterLot',
-				type: 'string',
-				default: '',
-				description: 'Optional: only return watches for this lot',
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: { resource: ['watch', 'index', 'acte'], operation: ['add', 'request'] },
+				},
+				options: [
+					{
+						displayName: 'Registre Account ID',
+						name: 'rfAccountId',
+						type: 'string',
+						default: '',
+						description: 'Your own Registre foncier account to use for this request',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: { resource: ['plan'], operation: ['request'] },
+				},
+				options: [
+					{
+						displayName: 'Cadastre',
+						name: 'cadastre',
+						type: 'string',
+						default: '',
+					},
+					{
+						displayName: 'Registre Account ID',
+						name: 'rfAccountId',
+						type: 'string',
+						default: '',
+						description: 'Your own Registre foncier account to use for this request',
+					},
+				],
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
 				displayOptions: {
 					show: { resource: ['watch'], operation: ['list'] },
 				},
+				options: [
+					{
+						displayName: 'Filter by Lot',
+						name: 'filterLot',
+						type: 'string',
+						default: '',
+						description: 'Only return watches for this lot',
+					},
+				],
 			},
 		],
 	};
@@ -345,9 +450,15 @@ export class Fonciq implements INodeType {
 				let responseData: unknown;
 
 				if (resource === 'lot' && operation === 'lookup') {
-					const lot = this.getNodeParameter('lot', itemIndex, '') as string;
-					const address = this.getNodeParameter('address', itemIndex, '') as string;
-					const matricule = this.getNodeParameter('matricule', itemIndex, '') as string;
+					const lookupBy = this.getNodeParameter('lookupBy', itemIndex, 'lot') as string;
+					const lot =
+						lookupBy === 'lot' ? (this.getNodeParameter('lot', itemIndex, '') as string) : '';
+					const address =
+						lookupBy === 'address' ? (this.getNodeParameter('address', itemIndex, '') as string) : '';
+					const matricule =
+						lookupBy === 'matricule'
+							? (this.getNodeParameter('matricule', itemIndex, '') as string)
+							: '';
 					if (lot) {
 						responseData = await fonciqApiRequest.call(
 							this,
@@ -395,7 +506,7 @@ export class Fonciq implements INodeType {
 						);
 					}
 				} else if (resource === 'watch' && operation === 'list') {
-					const filterLot = this.getNodeParameter('filterLot', itemIndex, '') as string;
+					const filterLot = getAdditional(this, itemIndex, 'filterLot');
 					const body = (await fonciqApiRequest.call(this, 'GET', '/v1/watches')) as {
 						watches?: Record<string, unknown>[];
 					};
@@ -406,7 +517,7 @@ export class Fonciq implements INodeType {
 					const lot = this.getNodeParameter('lot', itemIndex, '') as string;
 					const webhookUrl = this.getNodeParameter('webhookUrl', itemIndex, '') as string;
 					const cadence = this.getNodeParameter('cadence', itemIndex, 'weekly') as string;
-					const rfAccountId = this.getNodeParameter('rfAccountId', itemIndex, '') as string;
+					const rfAccountId = getAdditional(this, itemIndex, 'rfAccountId');
 					if (!lot || !webhookUrl) {
 						throw new NodeOperationError(this.getNode(), 'Lot and webhook URL are required.', {
 							itemIndex,
@@ -441,7 +552,7 @@ export class Fonciq implements INodeType {
 						throw new NodeOperationError(this.getNode(), PAID_CONFIRM_ERROR, { itemIndex });
 					}
 					const lot = this.getNodeParameter('lot', itemIndex, '') as string;
-					const rfAccountId = this.getNodeParameter('rfAccountId', itemIndex, '') as string;
+					const rfAccountId = getAdditional(this, itemIndex, 'rfAccountId');
 					if (!lot) throw new NodeOperationError(this.getNode(), 'Lot number is required.', { itemIndex });
 					const payload: Record<string, unknown> = { lot, documents: ['index'] };
 					if (rfAccountId) payload.rf_account_id = rfAccountId;
@@ -455,7 +566,7 @@ export class Fonciq implements INodeType {
 					}
 					const registrationNumber = this.getNodeParameter('registrationNumber', itemIndex, '') as string;
 					const circonscription = this.getNodeParameter('circonscription', itemIndex, '') as string;
-					const rfAccountId = this.getNodeParameter('rfAccountId', itemIndex, '') as string;
+					const rfAccountId = getAdditional(this, itemIndex, 'rfAccountId');
 					if (!registrationNumber || !circonscription) {
 						throw new NodeOperationError(
 							this.getNode(),
@@ -477,8 +588,8 @@ export class Fonciq implements INodeType {
 						throw new NodeOperationError(this.getNode(), PAID_CONFIRM_ERROR, { itemIndex });
 					}
 					const lot = this.getNodeParameter('lot', itemIndex, '') as string;
-					const cadastre = this.getNodeParameter('cadastre', itemIndex, '') as string;
-					const rfAccountId = this.getNodeParameter('rfAccountId', itemIndex, '') as string;
+					const cadastre = getAdditional(this, itemIndex, 'cadastre');
+					const rfAccountId = getAdditional(this, itemIndex, 'rfAccountId');
 					if (!lot) throw new NodeOperationError(this.getNode(), 'Lot number is required.', { itemIndex });
 					const payload: Record<string, unknown> = { lot };
 					if (cadastre) payload.cadastre = cadastre;

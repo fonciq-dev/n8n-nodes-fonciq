@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-fonciq",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "n8n community node for Fonciq: look up Québec lots, read property indexes, manage watches, and order deeds, cadastral plans and indexes from the Registre foncier du Québec through the Fonciq API.",
 	"license": "MIT",
 	"homepage": "https://github.com/fonciq-dev/n8n-nodes-fonciq#readme",
